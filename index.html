@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 할일</title>
+<meta name="theme-color" content="#F8F5EE">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2310291F'/%3E%3Cpath d='M18 33l9 9 19-21' fill='none' stroke='%23F2E4C4' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/*
+  모양: 업무 수첩. 아이보리 종이, 짙은 녹색 잉크, 샴페인 금색 선.
+  제목과 작은 글씨는 명조(고운바탕), 할일 본문은 고딕(노토 산스).
+  휴대폰 앱, 잠금화면 위젯과 같은 색과 구조를 씁니다.
+*/
+:root{
+  --ivory:#F8F5EE; --card:#FFFDF8; --forest:#10291F; --ink:#17332A;
+  --gold:#7C5E27; --mark:#A8874E; --line:#C9B07A; --soft:#E4D8BC; --frame:#D9C79F;
+  --muted:#8C8A80; --sub:#5B6660; --champ:#F2E4C4; --red:#B3261E;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ivory);color:var(--ink)}
+body{font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;padding:20px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.serif{font-family:'Gowun Batang',serif}
+.frame{min-height:calc(100vh - 40px);border:1px solid var(--frame);border-radius:26px;padding:40px clamp(18px,4vw,56px) 40px}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+header{text-align:center}
+.date{margin:0;font-size:12px;letter-spacing:3px;color:var(--gold)}
+h1{margin:12px 0 0;font-family:'Gowun Batang',serif;font-size:clamp(30px,4vw,38px);font-weight:700;line-height:1.2;letter-spacing:1px;color:var(--forest)}
+.orn{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px}
+.orn span{height:1px;width:60px;background:var(--line)}
+.orn p{margin:0;font-family:'Gowun Batang',serif;font-size:15px;color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="frame">
+
+<style>
+.login{max-width:420px;margin:8vh auto 0;text-align:center}
+.login p.lead{color:var(--sub);font-size:14.5px;margin:18px 0 24px}
+.field{display:block;text-align:left;margin-bottom:12px}
+.field span{display:block;font-family:'Gowun Batang',serif;font-size:13px;color:var(--gold);margin-bottom:4px}
+.field input{width:100%;height:50px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:0 16px;font-size:16px}
+.btn{height:50px;border-radius:25px;border:0;background:var(--forest);color:var(--champ);font-family:'Gowun Batang',serif;font-size:16px;padding:0 24px}
+.btn.ghost{background:transparent;color:var(--gold);border:1px solid var(--line)}
+.login .btn{width:100%;margin-top:8px}
+.err{color:var(--red);font-size:14px;min-height:20px;margin:6px 0 0}
+</style>
+<section id="login" class="login hidden" aria-labelledby="login-title">
+  <h1 id="login-title">오늘의 할일</h1>
+  <div class="orn"><span></span><p>휴대폰과 컴퓨터를 하나로</p><span></span></div>
+  <p class="lead">휴대폰 앱과 같은 이메일로 로그인하면 같은 목록이 보여요. 처음이면 이메일과 비밀번호(6자 이상)를 정해서 가입하세요.</p>
+  <form id="login-form">
+    <label class="field"><span>이메일</span><input id="email" type="email" autocomplete="username" required></label>
+    <label class="field"><span>비밀번호</span><input id="password" type="password" autocomplete="current-password" required minlength="6"></label>
+    <p class="err" id="login-err" role="alert"></p>
+    <button class="btn" type="submit" id="login-btn">로그인</button>
+    <button class="btn ghost" type="button" id="signup-btn">처음이에요, 가입하기</button>
+  </form>
+</section>
+
+<style>
+.wrap{max-width:1040px;margin:34px auto 0;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start}
+main.list{flex:999 1 520px}
+aside{flex:1 1 300px;display:flex;flex-direction:column;gap:22px}
+.add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-bottom:1px solid var(--mark);padding-bottom:8px}
+.add input{flex:1 1 220px;height:50px;border:0;background:transparent;font-size:17px;font-weight:300;outline-offset:4px}
+.add input::placeholder{color:var(--muted)}
+.pills{display:flex;gap:6px}
+.pill{height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--soft);background:transparent;color:var(--gold);font-family:'Gowun Batang',serif;font-size:13px}
+.pill[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--champ)}
+.row{display:flex;align-items:center;gap:14px;min-height:62px;border-bottom:1px solid var(--soft);padding:4px 0}
+.chk{width:44px;height:44px;margin-left:-12px;border:0;background:none;display:grid;place-items:center;flex:none;padding:0}
+.chk i{width:21px;height:21px;border:1.4px solid var(--mark);border-radius:50%;display:block;transition:background .15s}
+.chk.on i{background:var(--forest);border-color:var(--forest);position:relative}
+.chk.on i::after{content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;border:solid var(--champ);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.row p{margin:0;flex:1;font-size:17px;line-height:1.45;overflow-wrap:anywhere}
+.row.done p{color:var(--muted);text-decoration:line-through}
+.tag{font-family:'Gowun Batang',serif;font-size:13px;color:var(--gold);white-space:nowrap}
+.x{width:40px;height:40px;border:0;background:none;color:#B5A887;border-radius:20px;flex:none;font-size:20px;line-height:1}
+.x:hover{background:var(--soft);color:var(--forest)}
+.empty{color:var(--sub);font-size:14.5px;padding:18px 0}
+.card{background:var(--card);border:1px solid var(--soft);border-radius:20px;padding:18px 22px 10px}
+.card-h{display:flex;align-items:center;justify-content:space-between;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.card-h h2,.aside-h{margin:0;display:flex;align-items:center;gap:7px;font-family:'Gowun Batang',serif;font-size:16px;font-weight:700;color:var(--forest)}
+.link{border:0;background:none;color:var(--gold);font-family:'Gowun Batang',serif;font-size:13px;min-height:44px;padding:0 4px}
+.card .row{min-height:52px}
+.card .row p{font-size:15px}
+.done-list p{margin:0;padding:9px 0;font-size:14.5px;color:var(--muted);text-decoration:line-through;border-bottom:1px solid #EFE6D2;overflow-wrap:anywhere}
+.foot{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+.foot button{border:0;background:none;color:var(--sub);font-size:13px;min-height:44px;padding:0}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--forest);color:var(--champ);border-radius:14px;padding:12px 16px 12px 20px;display:flex;gap:16px;align-items:center;font-size:14.5px;box-shadow:0 8px 24px rgba(16,41,31,.25);max-width:calc(100vw - 32px)}
+.toast button{border:0;background:none;color:var(--line);font-weight:500;min-height:36px}
+</style>
+<section id="app" class="hidden">
+  <header>
+    <p class="date" id="date"></p>
+    <h1>오늘의 할일</h1>
+    <div class="orn"><span></span><p id="summary">불러오는 중</p><span></span></div>
+  </header>
+  <div class="wrap">
+    <main class="list">
+      <form class="add" id="add-form">
+        <label class="sr" for="new">새 할일</label>
+        <input id="new" type="text" placeholder="새로운 할일을 기록하세요. Enter를 누르면 추가돼요" autocomplete="off">
+        <div class="pills" role="group" aria-label="분류">
+          <button type="button" class="pill" data-cat="고객">고객</button>
+          <button type="button" class="pill" data-cat="업무">업무</button>
+          <button type="button" class="pill" data-cat="개인">개인</button>
+        </div>
+        <button class="btn" type="submit" style="height:46px">기록</button>
+      </form>
+      <div id="list"></div>
+    </main>
+    <aside>
+      <section class="card" aria-labelledby="r-title">
+        <div class="card-h">
+          <h2 id="r-title"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#A8874E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5A5.5 5.5 0 0 1 12.6 4.2"/><path d="M13 1.8v2.8h-2.8"/><path d="M13.5 9.5A5.5 5.5 0 0 1 3.4 11.8"/><path d="M3 14.2v-2.8h2.8"/></svg>매일 하는 일</h2>
+          <button class="link" id="open-routines" type="button">관리</button>
+        </div>
+        <div id="routine-today"></div>
+      </section>
+      <section>
+        <h2 class="aside-h" style="margin-bottom:6px">끝낸 일</h2>
+        <div class="done-list" id="done"></div>
+        <div class="foot">
+          <button type="button" id="clear-done">끝낸 일 모두 지우기</button>
+          <button type="button" id="logout">로그아웃</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<style>
+dialog{border:1px solid var(--frame);border-radius:24px;background:var(--ivory);color:var(--ink);padding:0;width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(16,41,31,.45)}
+.dlg{padding:26px 26px 22px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 42px)}
+.dlg-h{display:flex;align-items:center;justify-content:space-between}
+.dlg-h h2{margin:0;font-family:'Gowun Batang',serif;font-size:24px;color:var(--forest)}
+.dlg p.lead{margin:0;font-size:13.5px;color:var(--sub)}
+.rlist{overflow:auto;display:flex;flex-direction:column;gap:10px;padding:2px}
+.rcard{background:var(--card);border:1px solid var(--soft);border-radius:16px;padding:12px 12px 12px 16px}
+.rtop{display:flex;align-items:center;gap:10px}
+.rtop div{flex:1}
+.rtop p{margin:0;font-size:15.5px}
+.rtop small{font-family:'Gowun Batang',serif;font-size:12.5px;color:var(--gold)}
+.rcard.off .rtop p{color:var(--muted)}
+.days{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+.day{width:34px;height:34px;border-radius:17px;border:1px solid var(--soft);background:var(--card);color:var(--muted);font-size:12.5px;padding:0}
+.day[aria-pressed="true"]{background:var(--forest);border-color:var(--forest);color:var(--champ)}
+.sw{width:50px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.sw i{width:42px;height:24px;border-radius:12px;background:#D8D2C3;position:relative;display:block;transition:background .15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:var(--card);transition:left .15s}
+.sw[aria-checked="true"] i{background:var(--forest)}
+.sw[aria-checked="true"] i::after{left:21px}
+.newr{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px}
+.newr label{font-family:'Gowun Batang',serif;font-size:13px;color:var(--gold)}
+.newr input{width:100%;height:44px;border:0;border-bottom:1px solid var(--soft);background:transparent;font-size:15px}
+.newr .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+</style>
+<dialog id="routines" aria-labelledby="rd-title">
+  <div class="dlg">
+    <div class="dlg-h">
+      <h2 id="rd-title">매일 하는 일</h2>
+      <button class="x" type="button" id="close-routines" aria-label="닫기">×</button>
+    </div>
+    <p class="lead">고른 요일 아침마다 오늘 할일에 자동으로 올라가요. 전날 못 끝낸 일은 쌓이지 않고 새 것으로 바뀌어요.</p>
+    <div class="rlist" id="rlist"></div>
+    <form class="newr" id="routine-form">
+      <label for="rnew">새 매일 할일</label>
+      <input id="rnew" type="text" placeholder="예: 퇴근 전 내일 일정 확인" autocomplete="off">
+      <div class="bar">
+        <div class="days" id="rdays" role="group" aria-label="반복 요일"></div>
+        <div class="pills" id="rcats" role="group" aria-label="분류"></div>
+        <button class="btn" type="submit" style="height:44px">추가</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
+<div class="toast hidden" id="toast" role="status"><span id="toast-text"></span><button type="button" id="toast-undo">되돌리기</button></div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, setDoc, onSnapshot, getDocs, query, where, runTransaction, writeBatch } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyDvOsOE79viI6JQ4hrgUWY2u0lxmdRVy3A",
+  authDomain: "kangwoo-todo.firebaseapp.com",
+  projectId: "kangwoo-todo",
+  storageBucket: "kangwoo-todo.firebasestorage.app",
+  messagingSenderId: "633703151430",
+  appId: "1:633703151430:web:0b97fe782d1a3cdd6f5747"
+});
+const auth = getAuth(app);
+const db = getFirestore(app);
+setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+const $ = (id) => document.getElementById(id);
+const DAYS = ["월","화","수","목","금","토","일"];
+const CATS = ["업무","고객","개인"];
+let uid = null, todos = [], routines = [], unsubs = [];
+let cat = localStorage.getItem("todo.cat") || "업무";
+let newDays = [0,1,2,3,4,5,6], newCat = "업무";
+
+// ── 날짜 ──
+const pad = (n) => String(n).padStart(2, "0");
+function todayKey(d = new Date()) { return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`; }
+function dowIdx(d = new Date()) { return (d.getDay() + 6) % 7; }
+function startOfToday() { const d = new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function dateLine() { const d = new Date(); return `${d.getFullYear()}. ${pad(d.getMonth()+1)}. ${pad(d.getDate())}  ${DAYS[dowIdx(d)]}요일`; }
+function dayRule(ds) {
+  const s = [...new Set(ds)].sort((a,b)=>a-b).join(",");
+  if (s === "0,1,2,3,4,5,6") return "매일";
+  if (s === "0,1,2,3,4") return "평일";
+  if (s === "5,6") return "주말";
+  if (!s) return "요일 없음";
+  const a = s.split(",").map(Number);
+  return a.length === 1 ? DAYS[a[0]] + "요일" : a.map(i => DAYS[i]).join(" ");
+}
+
+// ── 저장소 경로 (휴대폰 앱과 같습니다) ──
+const todosCol = () => collection(db, "users", uid, "todos");
+const routinesCol = () => collection(db, "users", uid, "routines");
+
+// ── 화면 그리기: 사용자가 적은 글은 항상 textContent로 넣습니다 ──
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function todoRow(t, opts = {}) {
+  const row = el("div", "row" + (t.done ? " done" : ""));
+  const b = el("button", "chk" + (t.done ? " on" : ""));
+  b.type = "button";
+  b.setAttribute("aria-label", t.done ? "다시 남은 일로" : "끝낸 일로 표시");
+  b.appendChild(el("i"));
+  b.onclick = () => toggle(t);
+  row.appendChild(b);
+  row.appendChild(el("p", null, t.text));
+  row.appendChild(el("span", "tag", opts.rule || t.cat));
+  if (!opts.noDelete) {
+    const x = el("button", "x", "×");
+    x.type = "button";
+    x.setAttribute("aria-label", "지우기");
+    x.onclick = () => remove(t);
+    row.appendChild(x);
+  }
+  return row;
+}
+
+function render() {
+  $("date").textContent = dateLine();
+  const start = startOfToday();
+  const rOpen = todos.filter(t => t.routineId && !t.done);
+  const rDone = todos.filter(t => t.routineId && t.done && t.day === todayKey());
+  const open = todos.filter(t => !t.routineId && !t.done).sort((a,b) => b.createdAt - a.createdAt);
+  const done = todos.filter(t => t.done).sort((a,b) => (b.doneAt||0) - (a.doneAt||0));
+  const doneToday = done.filter(t => (t.doneAt||0) >= start).length;
+  $("summary").textContent = `남은 일 ${rOpen.length + open.length}  끝낸 일 ${doneToday}`;
+  document.title = `할일 ${rOpen.length + open.length}개 남음`;
+
+  const list = $("list"); list.replaceChildren();
+  if (!open.length) list.appendChild(el("p", "empty", "새로 생긴 일을 위 칸에 적고 Enter를 누르세요."));
+  open.forEach(t => list.appendChild(todoRow(t)));
+
+  const rt = $("routine-today"); rt.replaceChildren();
+  const ruleOf = (t) => { const r = routines.find(x => x.id === t.routineId); return r ? dayRule(r.days) : "매일"; };
+  [...rOpen, ...rDone].forEach(t => rt.appendChild(todoRow(t, { rule: ruleOf(t), noDelete: true })));
+  if (!rOpen.length && !rDone.length) rt.appendChild(el("p", "empty", "‘관리’를 눌러 매일 반복할 일을 적어두세요."));
+
+  const dl = $("done"); dl.replaceChildren();
+  const doneNormal = done.filter(t => !t.routineId);
+  if (!doneNormal.length) dl.appendChild(el("p", null, "아직 없어요"));
+  doneNormal.slice(0, 30).forEach(t => {
+    const p = el("p", null, t.text);
+    p.title = "누르면 다시 남은 일로";
+    p.style.cursor = "pointer";
+    p.onclick = () => toggle(t);
+    dl.appendChild(p);
+  });
+  $("clear-done").classList.toggle("hidden", !doneNormal.length);
+  renderRoutines();
+}
+
+function renderPills() {
+  document.querySelectorAll("#add-form .pill").forEach(p => p.setAttribute("aria-pressed", String(p.dataset.cat === cat)));
+  const rc = $("rcats"); rc.replaceChildren();
+  CATS.forEach(c => {
+    const b = el("button", "pill", c); b.type = "button";
+    b.setAttribute("aria-pressed", String(c === newCat));
+    b.onclick = () => { newCat = c; renderPills(); };
+    rc.appendChild(b);
+  });
+  const rd = $("rdays"); rd.replaceChildren();
+  DAYS.forEach((n, i) => {
+    const b = el("button", "day", n); b.type = "button";
+    b.setAttribute("aria-pressed", String(newDays.includes(i)));
+    b.onclick = () => { newDays = newDays.includes(i) ? newDays.filter(x => x !== i) : [...newDays, i].sort(); renderPills(); };
+    rd.appendChild(b);
+  });
+}
+
+function renderRoutines() {
+  const box = $("rlist"); box.replaceChildren();
+  if (!routines.length) box.appendChild(el("p", "empty", "아직 없어요. 아래 칸에 예를 들어 ‘JFP ONE 오늘 일정 확인’처럼 적어보세요."));
+  routines.forEach(r => {
+    const c = el("div", "rcard" + (r.active ? "" : " off"));
+    const top = el("div", "rtop");
+    const txt = el("div"); txt.appendChild(el("p", null, r.text)); txt.appendChild(el("small", null, `${r.cat}   ${dayRule(r.days)}`));
+    top.appendChild(txt);
+    const sw = el("button", "sw"); sw.type = "button"; sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", String(r.active)); sw.setAttribute("aria-label", r.active ? "켜짐" : "꺼짐");
+    sw.appendChild(el("i"));
+    sw.onclick = () => updateRoutine(r.id, { active: !r.active });
+    top.appendChild(sw);
+    const x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "이 매일 할일 지우기");
+    x.onclick = () => { if (confirmDelete(r)) deleteRoutine(r); };
+    top.appendChild(x);
+    c.appendChild(top);
+    const days = el("div", "days");
+    DAYS.forEach((n, i) => {
+      const b = el("button", "day", n); b.type = "button";
+      b.setAttribute("aria-pressed", String(r.days.includes(i)));
+      b.onclick = () => {
+        const nd = r.days.includes(i) ? r.days.filter(d => d !== i) : [...r.days, i];
+        if (nd.length) updateRoutine(r.id, { days: nd.sort((a,b)=>a-b) });
+      };
+      days.appendChild(b);
+    });
+    c.appendChild(days);
+    box.appendChild(c);
+  });
+}
+let pendingDelete = null;
+function confirmDelete(r) {
+  // 한 번 누르면 표시만, 3초 안에 한 번 더 누르면 지웁니다
+  if (pendingDelete === r.id) { pendingDelete = null; return true; }
+  pendingDelete = r.id; showToast(`한 번 더 누르면 ‘${r.text}’를 지워요`, null);
+  setTimeout(() => { if (pendingDelete === r.id) pendingDelete = null; }, 3000);
+  return false;
+}
+
+// ── 알림줄 ──
+let toastTimer = null;
+function showToast(text, undo) {
+  $("toast-text").textContent = text;
+  $("toast-undo").classList.toggle("hidden", !undo);
+  $("toast-undo").onclick = () => { hideToast(); undo && undo(); };
+  $("toast").classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 4500);
+}
+function hideToast() { $("toast").classList.add("hidden"); }
+
+// ── 동작 ──
+async function addTodo(text) {
+  const clean = text.trim(); if (!clean) return;
+  await addDoc(todosCol(), { text: clean, cat, done: false, createdAt: Date.now(), doneAt: null });
+}
+async function toggle(t) {
+  await updateDoc(doc(todosCol(), t.id), { done: !t.done, doneAt: !t.done ? Date.now() : null });
+}
+async function remove(t) {
+  await deleteDoc(doc(todosCol(), t.id));
+  showToast(`‘${t.text}’ 지웠어요`, () => {
+    const data = { text: t.text, cat: t.cat, done: t.done, createdAt: t.createdAt, doneAt: t.doneAt ?? null };
+    if (t.routineId) { data.routineId = t.routineId; data.day = t.day; }
+    setDoc(doc(todosCol(), t.id), data);
+  });
+}
+async function clearDone() {
+  const b = writeBatch(db);
+  todos.filter(t => t.done && !t.routineId).forEach(t => b.delete(doc(todosCol(), t.id)));
+  await b.commit();
+}
+async function addRoutine(text) {
+  const clean = text.trim(); if (!clean || !newDays.length) return;
+  await addDoc(routinesCol(), { text: clean, cat: newCat, days: [...newDays].sort(), active: true, createdAt: Date.now() });
+  await ensureToday();
+}
+async function updateRoutine(id, data) {
+  await updateDoc(doc(routinesCol(), id), data);
+  await ensureToday();
+}
+async function deleteRoutine(r) {
+  await deleteDoc(doc(routinesCol(), r.id));
+  await deleteDoc(doc(todosCol(), `r_${r.id}_${todayKey()}`)).catch(() => {});
+  showToast(`‘${r.text}’ 지웠어요`, null);
+}
+
+/** 오늘 해당하는 매일 할일을 올리고, 지난 날짜에 못 끝낸 것은 지웁니다. 휴대폰 앱과 같은 규칙입니다. */
+async function ensureToday() {
+  if (!uid) return;
+  try {
+    const key = todayKey(), dow = dowIdx();
+    const rs = (await getDocs(routinesCol())).docs.map(d => ({ id: d.id, ...d.data() }));
+    const wanted = rs.filter(r => (r.active ?? true) && (r.days || [0,1,2,3,4,5,6]).includes(dow));
+    for (const r of wanted) {
+      const ref = doc(todosCol(), `r_${r.id}_${key}`);
+      await runTransaction(db, async (tx) => {
+        const s = await tx.get(ref);
+        if (!s.exists()) tx.set(ref, { text: r.text, cat: r.cat || "업무", done: false, createdAt: Date.now(), doneAt: null, routineId: r.id, day: key });
+      });
+    }
+    const ids = new Set(wanted.map(r => r.id));
+    const open = (await getDocs(query(todosCol(), where("done", "==", false)))).docs;
+    const stale = open.filter(d => { const x = d.data(); return x.routineId && (x.day !== key || !ids.has(x.routineId)); });
+    if (stale.length) { const b = writeBatch(db); stale.forEach(d => b.delete(d.ref)); await b.commit(); }
+  } catch (e) { console.warn("매일 할일 정리 실패", e); }
+}
+
+// ── 로그인 ──
+const ERR = {
+  "auth/invalid-email": "이메일 형식이 맞지 않아요.",
+  "auth/weak-password": "비밀번호는 6자 이상이어야 해요.",
+  "auth/email-already-in-use": "이미 가입된 이메일이에요. 로그인을 눌러주세요.",
+  "auth/invalid-credential": "이메일 또는 비밀번호가 맞지 않아요.",
+  "auth/wrong-password": "이메일 또는 비밀번호가 맞지 않아요.",
+  "auth/user-not-found": "이메일 또는 비밀번호가 맞지 않아요.",
+  "auth/network-request-failed": "인터넷 연결을 확인해 주세요.",
+  "auth/too-many-requests": "잠시 후 다시 시도해 주세요."
+};
+async function doAuth(signUp) {
+  const email = $("email").value.trim(), pw = $("password").value;
+  $("login-err").textContent = "";
+  if (!email || !pw) { $("login-err").textContent = "이메일과 비밀번호를 모두 적어주세요."; return; }
+  $("login-btn").disabled = $("signup-btn").disabled = true;
+  try {
+    if (signUp) await createUserWithEmailAndPassword(auth, email, pw);
+    else await signInWithEmailAndPassword(auth, email, pw);
+  } catch (e) {
+    $("login-err").textContent = ERR[e.code] || "로그인하지 못했어요. " + (e.code || "");
+  } finally { $("login-btn").disabled = $("signup-btn").disabled = false; }
+}
+$("login-form").onsubmit = (e) => { e.preventDefault(); doAuth(false); };
+$("signup-btn").onclick = () => doAuth(true);
+
+onAuthStateChanged(auth, (user) => {
+  unsubs.forEach(u => u()); unsubs = [];
+  uid = user ? user.uid : null;
+  $("login").classList.toggle("hidden", !!user);
+  $("app").classList.toggle("hidden", !user);
+  if (!user) return;
+  unsubs.push(onSnapshot(todosCol(), (s) => { todos = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(t => typeof t.text === "string"); render(); }));
+  unsubs.push(onSnapshot(routinesCol(), (s) => { routines = s.docs.map(d => ({ id: d.id, active: true, days: [0,1,2,3,4,5,6], cat: "업무", ...d.data() })).sort((a,b) => (a.createdAt||0) - (b.createdAt||0)); render(); }));
+  ensureToday();
+});
+
+// ── 입력 ──
+$("add-form").onsubmit = (e) => { e.preventDefault(); const v = $("new").value; $("new").value = ""; addTodo(v); $("new").focus(); };
+document.querySelectorAll("#add-form .pill").forEach(p => p.onclick = () => { cat = p.dataset.cat; try { localStorage.setItem("todo.cat", cat); } catch (_) {} renderPills(); });
+$("routine-form").onsubmit = (e) => { e.preventDefault(); const v = $("rnew").value; $("rnew").value = ""; addRoutine(v); newDays = [0,1,2,3,4,5,6]; renderPills(); };
+$("open-routines").onclick = () => $("routines").showModal();
+$("close-routines").onclick = () => $("routines").close();
+$("clear-done").onclick = () => clearDone();
+$("logout").onclick = () => signOut(auth);
+renderPills();
+
+// 자정이 지나면 날짜와 매일 할일을 새로 맞춥니다
+let lastKey = todayKey();
+setInterval(() => { if (todayKey() !== lastKey) { lastKey = todayKey(); ensureToday(); render(); } }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { ensureToday(); render(); } });
+</script>
+</body>
+</html>
